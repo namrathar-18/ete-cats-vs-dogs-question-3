@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>DevOps ETE Question 3 Submission</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 36px; color: #1d2433; }
+      h1, h2, h3 { color: #173d7a; }
+      pre { background: #f4f6f8; border: 1px solid #ccd3dc; padding: 12px; white-space: pre-wrap; }
+      table { border-collapse: collapse; width: 100%; }
+      th, td { border: 1px solid #667085; padding: 8px; text-align: left; vertical-align: top; }
+      .page { page-break-before: always; }
+      .prompt { background: #eef5ff; border-left: 5px solid #2f66b3; padding: 12px; }
+      .box { border: 2px dashed #9aa4b2; min-height: 220px; display: grid; place-items: center; margin: 12px 0; color: #667085; }
+      code { font-family: Consolas, monospace; }
+    </style>
+  </head>
+  <body>
+    <h1>DevOps ETE - Question 3 Submission</h1>
+    <p><strong>Project:</strong> Cats vs Dogs Web Application</p>
+    <p><strong>Docker Hub username:</strong> namrathar18</p>
+    <p><strong>GitHub repository:</strong> https://github.com/namrathar-18/ete-cats-vs-dogs-question-3.git</p>
+    <p><strong>Docker image:</strong> namrathar18/cats-vs-dogs</p>
+
+    <div class="prompt">
+      <strong>Question 3 requirement:</strong>
+      Develop a simple Node.js web application and deploy it using GitHub, Docker, Docker Compose, and GitHub Actions.
+    </div>
+
+    <h2>Question 3.1 - GitHub repository setup</h2>
+    <pre>
+git clone https://github.com/namrathar-18/ete-cats-vs-dogs-question-3.git
+cd ete-cats_vs_dogs
+git config --global user.name "namrathar-18"
+git config --global user.email "YOUR_GITHUB_EMAIL"
+git checkout -b feature/question-3-final
+git add .
+git commit -m "Add final Cats vs Dogs Question 3 update"
+git push -u origin feature/question-3-final
+    </pre>
+    <h3>Evidence screenshot</h3>
+    <div class="box">Paste screenshot of GitHub repository showing the project files and main branch.</div>
+    <div class="box">Paste screenshot of the feature branch push.</div>
+
+    <h2>Question 3.2 - Pull Request</h2>
+    <pre>
+Base branch: main
+Compare branch: feature/question-3-final
+Title: Complete DevOps ETE Question 3
+    </pre>
+    <h3>Evidence screenshot</h3>
+    <div class="box">Paste screenshot of the open Pull Request.</div>
+    <div class="box">Paste screenshot of GitHub Actions associated with the Pull Request.</div>
+    <div class="box">Paste screenshot after merging the Pull Request to main.</div>
+
+    <h2>Question 3.3 - Node.js application code</h2>
+    <h3>package.json</h3>
+    <pre>{
+  "name": "cats-vs-dogs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Simple Cats vs Dogs voting application",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node test/app.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mongodb": "^6.12.0"
+  }
+}</pre>
+
+    <div class="page">
+      <h3>server.js</h3>
+      <pre>const express = require("express");
+const path = require("path");
+const { MongoClient } = require("mongodb");
+
+const app = express();
+const port = process.env.PORT || 3000;
+const mongoUri = process.env.MONGO_URI;
+
+app.use(express.json());
+app.use(express.static(path.join(__dirname, "public")));
+
+let mongoClient;
+let votesCollection;
+let memoryVotes = { cats: 0, dogs: 0 };
+
+async function connectMongo() {
+  if (!mongoUri) return;
+  try {
+    mongoClient = new MongoClient(mongoUri);
+    await mongoClient.connect();
+    const db = mongoClient.db("cats_vs_dogs");
+    votesCollection = db.collection("votes");
+    const saved = await votesCollection.findOne({ _id: "totals" });
+    if (!saved) {
+      await votesCollection.insertOne({ _id: "totals", cats: 0, dogs: 0 });
+    }
+  } catch (error) {
+    console.warn("MongoDB unavailable; using in-memory votes:", error.message);
+  }
+}
+
+async function getVotes() {
+  if (votesCollection) {
+    const saved = await votesCollection.findOne({ _id: "totals" });
+    return { cats: saved?.cats || 0, dogs: saved?.dogs || 0 };
+  }
+  return memoryVotes;
+}
+
+app.get("/health", (_req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
+app.get("/api/votes", async (_req, res) => {
+  res.json(await getVotes());
+});
+
+app.post("/api/vote", async (req, res) => {
+  const choice = req.body.choice;
+  if (!["cats", "dogs"].includes(choice)) {
+    return res.status(400).json({ error: "choice must be cats or dogs" });
+  }
+  if (votesCollection) {
+    await votesCollection.updateOne(
+      { _id: "totals" },
+      { $inc: { [choice]: 1 } },
+      { upsert: true }
+    );
+  } else {
+    memoryVotes[choice] += 1;
+  }
+  res.json(await getVotes());
+});
+
+app.get("*", (_req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
+async function start() {
+  await connectMongo();
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`Cats vs Dogs app listening on port ${port}`);
+  });
+}
+
+if (require.main === module) start();
+module.exports = app;</pre>
+    </div>
+
+    <div class="page">
+      <h3>public/index.html</h3>
+      <pre>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+  &lt;head&gt;
+    &lt;meta charset="UTF-8" /&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0" /&gt;
+    &lt;title&gt;Cats vs Dogs&lt;/title&gt;
+    &lt;link rel="stylesheet" href="/styles.css" /&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;main class="container"&gt;
+      &lt;h1&gt;Cats vs Dogs&lt;/h1&gt;
+      &lt;p&gt;Choose your favourite pet!&lt;/p&gt;
+      &lt;section class="choices"&gt;
+        &lt;button id="cats" type="button"&gt;&lt;span class="emoji"&gt;🐱&lt;/span&gt;&lt;strong&gt;Cats&lt;/strong&gt;&lt;span id="cats-count" class="count"&gt;0&lt;/span&gt;&lt;/button&gt;
+        &lt;button id="dogs" type="button"&gt;&lt;span class="emoji"&gt;🐶&lt;/span&gt;&lt;strong&gt;Dogs&lt;/strong&gt;&lt;span id="dogs-count" class="count"&gt;0&lt;/span&gt;&lt;/button&gt;
+      &lt;/section&gt;
+      &lt;p id="message" role="status"&gt;&lt;/p&gt;
+    &lt;/main&gt;
+    &lt;script src="/app.js"&gt;&lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</pre>
+
+      <h3>public/app.js</h3>
+      <pre>async function loadVotes() {
+  const response = await fetch("/api/votes");
+  const votes = await response.json();
+  document.querySelector("#cats-count").textContent = votes.cats;
+  document.querySelector("#dogs-count").textContent = votes.dogs;
+}
+
+async function vote(choice) {
+  const response = await fetch("/api/vote", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ choice })
+  });
+  if (!response.ok) return;
+  const votes = await response.json();
+  document.querySelector("#cats-count").textContent = votes.cats;
+  document.querySelector("#dogs-count").textContent = votes.dogs;
+  document.querySelector("#message").textContent = `Thanks for voting for ${choice}!`;
+}
+
+document.querySelector("#cats").addEventListener("click", () => vote("cats"));
+document.querySelector("#dogs").addEventListener("click", () => vote("dogs"));
+loadVotes();</pre>
+
+      <h3>public/styles.css</h3>
+      <pre>:root {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #172033;
+  background: #f3f6fb;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+.container {
+  width: min(680px, 92vw);
+  text-align: center;
+  background: white;
+  border-radius: 18px;
+  padding: 32px;
+  box-shadow: 0 12px 35px rgba(30, 50, 90, 0.12);
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  margin-top: 24px;
+}
+button {
+  border: 0;
+  border-radius: 14px;
+  padding: 24px;
+  background: #edf3ff;
+  cursor: pointer;
+  color: #172033;
+  font-size: 18px;
+  display: grid;
+  gap: 8px;
+}
+button:hover {
+  background: #dce8ff;
+  transform: translateY(-2px);
+}
+.emoji { font-size: 64px; }
+.count { font-size: 28px; color: #3158a5; }
+@media (max-width: 500px) {
+  .choices { grid-template-columns: 1fr; }
+}</pre>
+    </div>
+
+    <div class="page">
+      <h2>Question 3.4 - Dockerfile</h2>
+      <pre>FROM node:20-alpine
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm install --omit=dev
+COPY . .
+ENV NODE_ENV=production
+ENV PORT=3000
+EXPOSE 3000
+CMD ["npm", "start"]</pre>
+
+      <h3>.dockerignore</h3>
+      <pre>node_modules
+npm-debug.log
+.git
+.github
+*.zip</pre>
+
+      <h3>.gitignore</h3>
+      <pre>node_modules/
+npm-debug.log
+.env</pre>
+
+      <h3>test/app.test.js</h3>
+      <pre>const assert = require("assert");
+
+async function run() {
+  const app = require("../server");
+  assert.ok(app);
+  assert.equal(typeof app, "function");
+  console.log("Application smoke test passed");
+}
+
+run().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});</pre>
+
+      <h2>Question 3.5 - Docker Compose with MongoDB</h2>
+      <pre>services:
+  app:
+    image: namrathar18/cats-vs-dogs:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cats-vs-dogs-app
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      MONGO_URI: mongodb://mongo:27017/cats_vs_dogs
+    depends_on:
+      mongo:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  mongo:
+    image: mongo:7
+    container_name: cats-vs-dogs-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - app-network
+
+volumes:
+  mongo-data:
+
+networks:
+  app-network:</pre>
+
+      <h3>Commands and evidence</h3>
+      <pre>docker compose up -d --build
+docker compose ps
+docker compose logs --tail=30 app
+curl http://localhost:3000/health
+curl -X POST http://localhost:3000/api/vote -H "Content-Type: application/json" -d '{"choice":"cats"}'
+docker compose down
+docker compose up -d
+curl http://localhost:3000/api/votes</pre>
+      <div class="box">Paste docker compose ps screenshot.</div>
+      <div class="box">Paste application screenshot in KillerCoda browser.</div>
+      <div class="box">Paste curl /health and /api/votes output screenshots.</div>
+      <div class="box">Paste Docker volume and container evidence.</div>
+    </div>
+
+    <div class="page">
+      <h2>Question 3.6 - GitHub Actions workflow</h2>
+      <pre>name: Build and Push Docker Image
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-test-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - name: Install dependencies
+        run: npm install
+      - name: Run application test
+        run: npm test
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Log in to Docker Hub
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Build and push Docker image
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            namrathar18/cats-vs-dogs:latest
+            namrathar18/cats-vs-dogs:${{ github.sha }}</pre>
+
+      <h3>GitHub Actions secrets</h3>
+      <table>
+        <tr><th>Secret name</th><th>Value</th></tr>
+        <tr><td>DOCKERHUB_USERNAME</td><td>namrathar18</td></tr>
+        <tr><td>DOCKERHUB_TOKEN</td><td>Docker Hub access token</td></tr>
+      </table>
+
+      <h3>Evidence screenshots</h3>
+      <div class="box">Paste screenshot of GitHub repository Secrets.</div>
+      <div class="box">Paste screenshot of the successful Actions workflow.</div>
+      <div class="box">Paste screenshot of Docker Hub repository.</div>
+      <div class="box">Paste screenshot of latest and commit-SHA tags.</div>
+      <div class="box">Paste screenshot of docker pull and docker compose execution.</div>
+    </div>
+
+    <h2>Final submission checklist</h2>
+    <table>
+      <tr><th>Question item</th><th>Required evidence</th><th>Complete</th></tr>
+      <tr><td>3.1 Repository setup</td><td>GitHub project files and branch screenshot</td><td>☐</td></tr>
+      <tr><td>3.2 Pull Request</td><td>Open PR and merged PR screenshots</td><td>☐</td></tr>
+      <tr><td>3.3 Application</td><td>Code and running webpage screenshots</td><td>☐</td></tr>
+      <tr><td>3.4 Dockerfile</td><td>Dockerfile and Docker build/push evidence</td><td>☐</td></tr>
+      <tr><td>3.5 Docker Compose</td><td>containers, network, MongoDB, volume, curl evidence</td><td>☐</td></tr>
+      <tr><td>3.6 GitHub Actions</td><td>Successful run and Docker Hub image evidence</td><td>☐</td></tr>
+    </table>
+  </body>
+</html>

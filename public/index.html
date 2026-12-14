@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cats vs Dogs</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>Cats vs Dogs</h1>
+      <p>Choose your favourite pet!</p>
+
+      <section class="choices">
+        <button id="cats" type="button" aria-label="Vote for cats">
+          <span class="emoji">🐱</span>
+          <strong>Cats</strong>
+          <span id="cats-count" class="count">0</span>
+        </button>
+        <button id="dogs" type="button" aria-label="Vote for dogs">
+          <span class="emoji">🐶</span>
+          <strong>Dogs</strong>
+          <span id="dogs-count" class="count">0</span>
+        </button>
+      </section>
+
+      <p id="message" role="status"></p>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>
